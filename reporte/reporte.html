@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reporte - Proyecto Final</title>
+<style>
+  @page { size: Letter; margin: 2.2cm 2.3cm; }
+  body { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; line-height: 1.45; color: #111; }
+  h1 { font-size: 17pt; text-align: center; margin: 0 0 4pt; }
+  .sub { text-align: center; color: #444; margin-bottom: 18pt; }
+  h2 { font-size: 13.5pt; border-bottom: 1.5px solid #222; padding-bottom: 3pt; margin: 20pt 0 8pt; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; }
+  p { margin: 0 0 7pt; text-align: justify; }
+  ul, ol { margin: 0 0 8pt; padding-left: 20pt; }
+  li { margin-bottom: 3pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 10pt; }
+  th, td { border: 1px solid #999; padding: 4pt 6pt; vertical-align: top; text-align: left; }
+  th { background: #e9e9e9; }
+  code { font-family: Consolas, monospace; font-size: 9.5pt; background: #f2f2f2; padding: 0 2pt; }
+  .figs { display: flex; gap: 12pt; justify-content: center; align-items: flex-end; margin: 8pt 0 4pt; page-break-inside: avoid; }
+  .figs figure { margin: 0; text-align: center; font-size: 9pt; color: #444; }
+  .figs img { border: 1px solid #999; display: block; margin: 0 auto 3pt; }
+  .conclusion { page-break-inside: avoid; margin-bottom: 10pt; }
+  .conclusion h3 { margin-bottom: 3pt; }
+  .salto { page-break-before: always; }
+  .refs p { text-align: left; padding-left: 22pt; text-indent: -22pt; margin-bottom: 5pt; font-size: 10pt; word-break: break-word; }
+  .refs p b { display: block; text-indent: 0; margin: 8pt 0 2pt -22pt; font-size: 11pt; }
+</style>
+</head>
+<body>
+
+<h1>3D Mapping del Sistema Cardiovascular</h1>
+<div class="sub">Reporte del proyecto final · Sistemas Inmersivos y de Realidad Aumentada</div>
+
+<h2>1. Objetivo</h2>
+<p>Proyectar con luz el sistema cardiovascular sobre un maniquí para explicar, de forma visual, cómo el corazón bombea la sangre por todo el cuerpo.</p>
+<p>El proyector "pinta" la superficie del maniquí (3D mapping): el fondo se queda negro y solo se iluminan el corazón, las arterias y las venas. Así el maniquí parece tener el sistema circulatorio por dentro.</p>
+<p>Lo que se busca que el público entienda:</p>
+<ul>
+  <li><b>Rojo = sangre oxigenada</b> (arterias): sale del corazón hacia el cuerpo.</li>
+  <li><b>Azul = sangre desoxigenada</b> (venas): regresa al corazón.</li>
+  <li>El corazón late a un ritmo de reposo (75 latidos por minuto) y cada latido manda una onda de pulso por las arterias.</li>
+</ul>
+
+<h2>2. Herramientas</h2>
+<p>Se trabajó con las herramientas que pide el proyecto, apoyadas con scripts de Python para generar la anatomía y los videos. Todas son gratuitas.</p>
+<table>
+  <tr><th style="width:17%">Herramienta</th><th style="width:13%">Versión</th><th>Uso en el proyecto</th></tr>
+  <tr><td>Unreal Engine</td><td>5.8</td><td>Proyecto <code>CardioMapping</code>: material <code>M_Proyeccion</code> (shader HLSL), lógica <code>BP_Director</code> y escenas interactivas controladas con el teclado. Cámara frontal ortográfica con fondo negro.</td></tr>
+  <tr><td>OBS Studio</td><td>—</td><td>Colección de escenas <code>CardioMapping</code>: captura de Unreal en vivo, video grabado y cuadrícula de calibración. Envía la imagen a Map Club con la cámara virtual.</td></tr>
+  <tr><td>Map Club</td><td>Web (map.club)</td><td>Mapeo final: se carga el video y se deforma con <i>corner pin</i> y <i>mesh warp</i> hasta que coincide con el maniquí.</td></tr>
+  <tr><td>Audacity</td><td>4.0.2</td><td>Se prepararon efectos de sonido (latido "lub-dub" y monitor cardiaco). Al final no aportaban a la demostración, por lo que se presentó sin sonido.</td></tr>
+  <tr><td>Python</td><td>3.15</td><td>Scripts en <code>herramientas/</code>: dibujan la anatomía, generan las texturas y producen los videos MP4 (NumPy, Pillow y FFmpeg).</td></tr>
+</table>
+
+<h2>3. Desarrollo</h2>
+<p>El contenido se hizo sin tener el maniquí ni el proyector, así que todo se dibujó en vista frontal con fondo negro y la alineación fina se dejó para el final.</p>
+
+<h3>3.1 Anatomía y texturas</h3>
+<ul>
+  <li><code>geometria.py</code> y <code>corazon.py</code> describen el árbol vascular (aorta, carótidas, subclavias, ilíacas, femorales, venas cavas y sus ramas) y el corazón con sus 4 cámaras y válvulas.</li>
+  <li><code>hornear.py</code> convierte esa anatomía en texturas de 1920 × 1080. Cada píxel guarda la distancia a la pared del vaso, su radio y una <b>coordenada de flujo</b> (qué tan lejos está del corazón). Con eso el efecto sabe por dónde "corre" la sangre.</li>
+  <li>También se ubicaron 14 puntos de pulso: carotídeo, braquial, radial, femoral, poplíteo, tibial posterior y pedio, de cada lado.</li>
+</ul>
+
+<h3>3.2 Efectos visuales</h3>
+<ul>
+  <li><b>Latido:</b> el corazón alterna entre diástole y sístole a 75 lpm y brilla más en cada contracción.</li>
+  <li><b>Onda de pulso:</b> en cada latido un destello recorre las arterias desde el corazón hasta los pies.</li>
+  <li><b>Flujo:</b> franjas de luz avanzan por los vasos; salen del corazón por las arterias y regresan por las venas.</li>
+  <li>El video dura 8 s (10 latidos exactos), así que se repite en bucle sin saltos.</li>
+</ul>
+
+<h3>3.3 Adaptación al maniquí real</h3>
+<p>El maniquí resultó ser un torso de niño <b>sin cabeza</b>, colgado en vertical en la pared, con los brazos abiertos hacia abajo y piernas cortas. El diseño original era un adulto acostado.</p>
+<p>A partir de una foto frontal del maniquí, <code>adaptar_maniqui.py</code> deforma el video por partes: torso, dos brazos y dos piernas. Cada parte se estira o se gira hasta su lugar en la foto y se elimina la cabeza. El script también genera una imagen con el contorno del maniquí para calibrar.</p>
+
+<div class="figs">
+  <figure><img src="../video/previa_maniqui.png" style="height:330pt"><figcaption>Fig. 1. Proyección simulada sobre la foto del maniquí.</figcaption></figure>
+  <figure><img src="cuadro_video.png" style="height:180pt"><figcaption>Fig. 2. Cuadro del video final (fondo negro).</figcaption></figure>
+</div>
+
+<h2>4. Montaje y calibración</h2>
+<p>El día de la demostración solo se necesitan la laptop, el proyector y el navegador; Unreal no tiene que estar abierto.</p>
+<ol>
+  <li>Colgar el maniquí y colocar el proyector de frente, a la altura de su pecho.</li>
+  <li>Conectar el proyector a la laptop y extender la pantalla (Win + P → Extender).</li>
+  <li>En Map Club crear una superficie y cargar <code>mapclub/Calibracion_maniqui.png</code> (el contorno del maniquí en blanco).</li>
+  <li>Mover las 4 esquinas (<i>corner pin</i>) y luego la malla (<i>mesh warp</i>) hasta que el contorno coincida con el maniquí.</li>
+  <li>Cambiar la capa por <code>video/proyeccion_maniqui.mp4</code>, activar el bucle y poner la salida en pantalla completa en el proyector.</li>
+</ol>
+<p><b>Versión interactiva (opcional):</b> con <code>1_Proyeccion_en_ventana.bat</code> se abre Unreal y OBS manda la imagen a Map Club mediante la cámara virtual. Incluye escenas extra (infarto, angioplastia, fibrilación y desfibrilación) controladas con el teclado. Consume muchos más recursos, por eso la demostración principal usa el video.</p>
+
+<h2>5. Problemas y soluciones</h2>
+<table>
+  <tr><th style="width:45%">Problema</th><th>Solución</th></tr>
+  <tr><td>No se tenía acceso al maniquí ni al proyector hasta el día de la entrega.</td><td>Se diseñó en vista frontal con fondo negro y la alineación se dejó para Map Club (<i>corner pin</i> y <i>mesh warp</i>).</td></tr>
+  <tr><td>Unreal en tiempo real usaba mucha memoria (unos 4 GB de RAM) y la laptop se volvía lenta.</td><td>Se generó un video MP4 ligero (8 s en bucle, 2 MB) que Map Club reproduce sin Unreal ni OBS abiertos.</td></tr>
+  <tr><td>El maniquí real era un torso de niño, sin cabeza y colgado en vertical, no un adulto acostado.</td><td>Con una foto del maniquí se deformó el video por partes (torso, brazos y piernas) para que encajara en su forma.</td></tr>
+  <tr><td>Cualquier luz fuera del cuerpo se ve en la pared.</td><td>Fondo negro puro (RGB 0, 0, 0): el proyector no ilumina nada fuera de los vasos.</td></tr>
+  <tr><td>El sonido no aportaba a la explicación.</td><td>La demostración se presentó sin audio; los efectos quedan en el repositorio.</td></tr>
+</table>
+
+<h2>6. Resultados</h2>
+<p>Se obtuvo una proyección que encaja en la forma del maniquí real y que corre en cualquier laptop, porque solo reproduce un video en el navegador.</p>
+<ul>
+  <li>El video final dura 8 s y se repite sin cortes.</li>
+  <li>El fondo negro hace que solo se vea el sistema circulatorio sobre el maniquí.</li>
+  <li>Los colores rojo y azul y la onda de pulso explican, sin necesidad de texto, hacia dónde va la sangre.</li>
+</ul>
+
+<h2>7. Repositorio de recursos</h2>
+<p>Todos los recursos se entregan en el repositorio <code>ProyectoCardiovascular</code> (Git, unos 24 MB): videos, efectos de sonido, texturas, shader, proyecto de Unreal, scripts de Python, guion, imágenes de calibración y guías. El archivo <code>README.md</code> explica cómo usar y regenerar cada recurso.</p>
+
+<h2 class="salto">8. Conclusiones</h2>
+
+<div class="conclusion">
+<h3>Marco Antonio Olvera Torres</h3>
+<p>Este proyecto me enseñó que en el 3D mapping la planeación pesa tanto como la parte visual. Como no teníamos el maniquí ni el proyector, tuvimos que preparar todo con fondo negro y dejar la calibración para el final. Generar la anatomía con scripts nos permitió rehacer los videos en minutos cada vez que algo cambiaba, y eso nos salvó cuando vimos que el maniquí era muy distinto a lo que esperábamos.</p>
+</div>
+
+<div class="conclusion">
+<h3>Marco Elías Bautista Olvera</h3>
+<p>Trabajar con Unreal Engine me mostró lo potente que es para crear efectos en tiempo real con materiales y Blueprints, pero también lo exigente que es con el equipo. Ver que la laptop se volvía lenta nos llevó a una decisión importante: para una demostración en vivo, un video pregrabado es más confiable que una aplicación en tiempo real. Aprendí a elegir la herramienta según lo que realmente se necesita y no solo por lo que puede hacer.</p>
+</div>
+
+<div class="conclusion">
+<h3>Mateo Baqueiro Lezama</h3>
+<p>Lo que más me llamó la atención fue la calibración. Con Map Club entendí que el contenido nunca cae perfecto sobre una superficie real y que el <i>corner pin</i> y el <i>mesh warp</i> son los que hacen que la imagen "abrace" el objeto. Adaptar el video a un maniquí de niño, colgado y sin cabeza, me enseñó que la forma de la superficie manda y que conviene tener una foto de ella desde el inicio del proyecto.</p>
+</div>
+
+<div class="conclusion">
+<h3>Daniel Zamorano Monzalvo</h3>
+<p>Para mí el reto fue que la proyección enseñara algo y no solo se viera bonita. Usar rojo para la sangre oxigenada y azul para la desoxigenada, y mostrar la onda de pulso en cada latido, permite entender la circulación sin leer ningún texto. También aprendí que no todo lo que se prepara suma: el sonido no ayudaba a la explicación y decidimos quitarlo para que la atención quedara en el maniquí.</p>
+</div>
+
+<h2>9. Referencias</h2>
+<div class="refs">
+<p><b>Anatomía y fisiología</b></p>
+<p>American Heart Association. (s. f.). <i>Target heart rates chart</i>. Recuperado el 27 de noviembre de 2026, de https://www.heart.org/en/healthy-living/fitness/fitness-basics/target-heart-rates</p>
+<p>Hall, J. E., &amp; Hall, M. E. (2021). <i>Guyton y Hall. Tratado de fisiología médica</i> (14.ª ed.). Elsevier.</p>
+<p>National Heart, Lung, and Blood Institute. (s. f.). <i>How blood flows through the heart</i>. Recuperado el 27 de noviembre de 2026, de https://www.nhlbi.nih.gov/health/heart/blood-flow</p>
+<p>Netter, F. H. (2019). <i>Atlas de anatomía humana</i> (7.ª ed.). Elsevier.</p>
+<p>Tortora, G. J., &amp; Derrickson, B. (2018). <i>Principios de anatomía y fisiología</i> (15.ª ed.). Editorial Médica Panamericana.</p>
+<p><b>Proyección sobre superficies (3D mapping)</b></p>
+<p>Bimber, O., &amp; Raskar, R. (2005). <i>Spatial augmented reality: Merging real and virtual worlds</i>. A K Peters.</p>
+<p>Raskar, R., Welch, G., Low, K.-L., &amp; Bandyopadhyay, D. (2001). Shader lamps: Animating real objects with image-based illumination. En <i>Proceedings of the 12th Eurographics Workshop on Rendering Techniques</i> (pp. 89–102). Springer.</p>
+<p><b>Herramientas y documentación</b></p>
+<p>Audacity Team. (s. f.). <i>Audacity manual</i>. Recuperado el 27 de noviembre de 2026, de https://manual.audacityteam.org</p>
+<p>Epic Games. (s. f.). <i>Unreal Engine 5 documentation</i>. Recuperado el 27 de noviembre de 2026, de https://dev.epicgames.com/documentation/en-us/unreal-engine</p>
+<p>FFmpeg Developers. (s. f.). <i>FFmpeg documentation</i>. Recuperado el 27 de noviembre de 2026, de https://ffmpeg.org/documentation.html</p>
+<p>Map Club. (s. f.). <i>Map Club: Projection mapping in the browser</i>. Recuperado el 27 de noviembre de 2026, de https://map.club</p>
+<p>NumPy Developers. (s. f.). <i>NumPy documentation</i>. Recuperado el 27 de noviembre de 2026, de https://numpy.org/doc/stable/</p>
+<p>OBS Project. (s. f.). <i>OBS Studio knowledge base</i>. Recuperado el 27 de noviembre de 2026, de https://obsproject.com/kb</p>
+<p>Pillow Contributors (s. f.). <i>Pillow documentation</i>. Recuperado el 27 de noviembre de 2026, de https://pillow.readthedocs.io/en/stable/</p>
+<p>Python Software Foundation. (s. f.). <i>Python 3 documentation</i>. Recuperado el 27 de noviembre de 2026, de https://docs.python.org/3/</p>
+</div>
+
+</body>
+</html>

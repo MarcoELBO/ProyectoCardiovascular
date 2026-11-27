@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+Intermediate/
+Saved/
+DerivedDataCache/
+Binaries/
+*.uproject.bak
